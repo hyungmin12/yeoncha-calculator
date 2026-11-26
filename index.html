@@ -75,9 +75,26 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tbody tr.sel{backg
 .note{color:var(--mut);font-size:14px;max-width:80ch}
 .status{font-size:13px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(140%);background:#12201c;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px);z-index:9}
-.toast.show{transform:translateX(-50%)}
+.toast{visibility:hidden}.toast.show{transform:translateX(-50%);visibility:visible}
+body.out .top{min-height:100vh}
 .toast button{background:var(--lime);color:#00463c;min-height:36px;padding:4px 12px}
 .toast button[hidden]{display:none}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px;flex-wrap:wrap}
+.user{display:flex;align-items:center;gap:12px;color:#d8ebe2;font-size:15px}
+.user b{color:#fff}
+.sm{min-height:38px;padding:4px 14px;font-size:14px}
+.login{max-width:420px;background:var(--g2);border-radius:14px;padding:24px;display:grid;gap:14px;margin-top:4px}
+.login h2{margin:0;font-size:22px;color:#fff}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#003a32;border-radius:10px;padding:4px}
+.tabs button{background:transparent;color:#cfe3da;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--lime);color:#00463c}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#d8ebe2;cursor:pointer}
+.chk input{width:20px;min-height:20px;height:20px;accent-color:#e6f5c8}
+.link{background:none;border:0;color:#d8ebe2;text-decoration:underline;padding:0;min-height:32px;font-weight:500;font-size:14px;justify-self:start}
+.hint{font-size:13px;color:#b7d3c8;margin:0}
+.ok{color:var(--lime)}
+.boot{color:#cfe3da;font-size:17px;margin:8px 0 0}
+[hidden]{display:none!important}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.result{grid-template-columns:minmax(0,1fr)}.next{grid-template-columns:repeat(2,minmax(0,1fr))}.ticks span:nth-child(even){visibility:hidden}.bars,.ticks{gap:2px}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
@@ -88,9 +105,28 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tbody tr.sel{backg
 <body>
 <section class="band top">
   <div class="wrap">
-    <h1>연차 계산기</h1>
-    <p class="sub">입사일만 넣으면 근속 기간과 연차 일수가 바로 나옵니다. 기준일이 바뀌면 해마다 늘어나는 연차도 자동으로 반영돼요.</p>
-    <div class="hero">
+    <div class="head">
+      <div><h1>연차 계산기</h1>
+      <p class="sub">입사일만 넣으면 근속 기간과 연차 일수가 바로 나옵니다. 기준일이 바뀌면 해마다 늘어나는 연차도 자동으로 반영돼요.</p></div>
+      <div class="user" id="user" hidden><span><b id="uname"></b>님</span><button class="ghost sm" id="logout" type="button">로그아웃</button></div>
+    </div>
+    <p class="boot" id="boot">불러오는 중…</p>
+    <form class="login" id="login" autocomplete="on" hidden novalidate>
+      <h2 id="ltitle">로그인</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabIn" aria-selected="true">로그인</button>
+        <button type="button" role="tab" id="tabUp" aria-selected="false">처음이에요 (가입)</button>
+      </div>
+      <label>아이디 또는 이메일<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="예: hong 또는 hong@company.com"></label>
+      <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" placeholder="6자 이상"></label>
+      <label id="lpw2wrap" hidden>비밀번호 확인<input id="lpw2" type="password" autocomplete="new-password"></label>
+      <label class="chk"><input id="keep" type="checkbox" checked>이 기기에서 로그인 유지 (공용 PC면 해제)</label>
+      <p class="err" id="lerr" role="alert"></p>
+      <button class="pri" id="lgo" type="submit">로그인</button>
+      <button class="link" id="forgot" type="button">비밀번호를 잊었어요</button>
+      <p class="hint" id="lhint">아이디는 영문 소문자·숫자 3~20자. 이메일로 가입하면 비밀번호를 잊었을 때 재설정 메일을 받을 수 있어요.</p>
+    </form>
+    <div class="hero" id="appTop" hidden>
       <form class="form" id="f" autocomplete="off">
         <label>이름<input id="name" maxlength="40" placeholder="예: 홍길동"></label>
         <label>입사일<input id="hire" type="date" required></label>
@@ -102,10 +138,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tbody tr.sel{backg
     </div>
   </div>
 </section>
-<section class="band">
+<section class="band" id="appBottom" hidden>
   <div class="wrap">
     <div class="tools">
-      <div><h2>직원 목록</h2><span class="status" id="status">불러오는 중…</span></div>
+      <div><h2>직원 목록</h2><span class="status" id="status"></span></div>
       <div class="row">
         <label>기준일<input id="ref" type="date"></label>
         <button class="sec" id="today" type="button">오늘로</button>
@@ -118,11 +154,24 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tbody tr.sel{backg
       <thead><tr><th>이름</th><th>입사일</th><th class="r">근속 년</th><th class="r">근속 개월</th><th class="r">연차 개수</th><th>근속 표시</th><th>다음 발생</th><th></th></tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
-    <p class="note">계산 기준: 근로기준법 제60조, 입사일 기준. 1년 미만은 매월 개근 시 1일씩(최대 11일), 1년 이상은 출근율 80% 이상일 때 15일이며 3년차부터 2년마다 1일 가산(최대 25일). 상시 5인 이상 사업장 기준이며, 회사가 회계연도 기준으로 운영하면 실제 일수와 다를 수 있습니다. 내보낸 엑셀 파일은 수식으로 계산되므로 엑셀에서 행을 추가해도 자동 계산됩니다. 목록은 이 기기의 브라우저에 저장되니, 브라우저 데이터를 지우기 전이나 기기를 바꿀 때는 엑셀로 내보내 두세요.</p>
+    <p class="note">계산 기준: 근로기준법 제60조, 입사일 기준. 1년 미만은 매월 개근 시 1일씩(최대 11일), 1년 이상은 출근율 80% 이상일 때 15일이며 3년차부터 2년마다 1일 가산(최대 25일). 상시 5인 이상 사업장 기준이며, 회사가 회계연도 기준으로 운영하면 실제 일수와 다를 수 있습니다. 내보낸 엑셀 파일은 수식으로 계산되므로 엑셀에서 행을 추가해도 자동 계산됩니다. 목록은 로그인한 계정에 저장되어 어느 기기에서 로그인해도 같은 목록이 보이고, 다른 사람은 볼 수 없습니다.</p>
   </div>
 </section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" type="button" hidden>되돌리기</button></div>
-<script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
+import { getFirestore, doc, onSnapshot, setDoc } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
+// Firebase 웹 설정 (공개되어도 되는 값 — 데이터 보호는 Firestore 보안 규칙이 담당)
+const firebaseConfig = {
+  apiKey: "AIzaSyDs-dfioBrkNrG9fRddsr94drjLanwjCEI",
+  authDomain: "yeoncha-calculator.firebaseapp.com",
+  projectId: "yeoncha-calculator",
+  storageBucket: "yeoncha-calculator.firebasestorage.app",
+  messagingSenderId: "387411082163",
+  appId: "1:387411082163:web:fd768cc13ce2e9e2a8a9c6"
+};
+
 {
 // 연차 계산 핵심 로직 (근로기준법 제60조, 입사일 기준)
 const pad = n => String(n).padStart(2, '0');
@@ -186,28 +235,102 @@ function upcoming(h, t, count) {
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY = 'yeoncha.v1';
 const now = new Date(), TODAY = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
-let people = [], selId = null, editId = null, ref = TODAY, docRef = null, dl = null, undo = null, tTimer = 0;
+let people = [], selId = null, editId = null, ref = TODAY, undo = null, tTimer = 0;
 
 function clean(list) {
   return (Array.isArray(list) ? list : []).filter(p => p && parseDate(p.hire)).map(p => ({
     id: String(p.id || Math.random().toString(36).slice(2, 10)).slice(0, 40), name: String(p.name ?? '').slice(0, 40), hire: fmt(parseDate(p.hire)) }));
 }
-try { people = clean(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
-const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch (e) {} };
 const status = t => { $('#status').textContent = t; };
+
+/* ---------- Firebase: 로그인 + 사용자별 저장 ---------- */
+const fb = initializeApp(firebaseConfig), auth = getAuth(fb), fdb = getFirestore(fb);
+const ID_DOMAIN = '@' + firebaseConfig.authDomain;
+const toEmail = v => { v = v.trim().toLowerCase(); return v.includes('@') ? v : v + ID_DOMAIN; };
+const showName = u => (u.email || '').endsWith(ID_DOMAIN) ? u.email.slice(0, -ID_DOMAIN.length) : (u.email || '사용자');
+let docRef = null, unsub = null, mode = 'in';
 
 let writing = false, dirty = false;
 async function persist() {
-  saveLocal();
   if (!docRef) return;
   if (writing) { dirty = true; return; }
-  writing = true;
-  try { do { dirty = false; await docRef.set({ people: people.slice(), updated: Date.now() }); } while (dirty); status('저장됨 · 어느 기기에서 열어도 같은 목록'); }
-  catch (e) { status('서버 저장 실패 · 이 브라우저에만 저장됨'); }
+  writing = true; status('저장 중…');
+  try { do { dirty = false; await setDoc(docRef, { people: people.slice(), updated: Date.now() }); } while (dirty); status('저장됨 · 어느 기기에서 로그인해도 같은 목록'); }
+  catch (e) { status('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'); toast('저장하지 못했어요 (' + (e.code || '오류') + ')'); }
   writing = false;
 }
+function setMode(m) {
+  mode = m;
+  $('#tabIn').setAttribute('aria-selected', m === 'in'); $('#tabUp').setAttribute('aria-selected', m === 'up');
+  $('#ltitle').textContent = m === 'in' ? '로그인' : '처음 사용하기';
+  $('#lgo').textContent = m === 'in' ? '로그인' : '가입하고 시작';
+  $('#lpw2wrap').hidden = m === 'in'; $('#forgot').hidden = m === 'up';
+  $('#lpw').autocomplete = m === 'in' ? 'current-password' : 'new-password';
+  $('#lerr').textContent = ''; $('#lerr').classList.remove('ok');
+}
+$('#tabIn').addEventListener('click', () => setMode('in'));
+$('#tabUp').addEventListener('click', () => setMode('up'));
+const AUTH_MSG = {
+  'auth/invalid-credential': '아이디(이메일) 또는 비밀번호가 맞지 않아요.', 'auth/wrong-password': '아이디(이메일) 또는 비밀번호가 맞지 않아요.',
+  'auth/user-not-found': '아이디(이메일) 또는 비밀번호가 맞지 않아요.', 'auth/invalid-login-credentials': '아이디(이메일) 또는 비밀번호가 맞지 않아요.',
+  'auth/email-already-in-use': '이미 사용 중인 아이디(이메일)예요.', 'auth/weak-password': '비밀번호는 6자 이상이어야 해요.',
+  'auth/invalid-email': '아이디나 이메일 형식을 확인해 주세요.', 'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.',
+  'auth/network-request-failed': '인터넷 연결을 확인해 주세요.', 'auth/operation-not-allowed': 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요.',
+  'auth/missing-password': '비밀번호를 입력해 주세요.' };
+const lerr = (t, ok) => { $('#lerr').textContent = t; $('#lerr').classList.toggle('ok', !!ok); };
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = $('#lid').value.trim(), pw = $('#lpw').value;
+  if (!id) return lerr('아이디 또는 이메일을 입력해 주세요.');
+  if (!id.includes('@') && !/^[a-z0-9][a-z0-9._-]{2,19}$/i.test(id)) return lerr('아이디는 영문·숫자로 3~20자 입력해 주세요. (. _ - 사용 가능)');
+  if (pw.length < 6) return lerr('비밀번호는 6자 이상이어야 해요.');
+  if (mode === 'up' && pw !== $('#lpw2').value) return lerr('비밀번호 확인이 일치하지 않아요.');
+  $('#lgo').disabled = true; lerr('');
+  try {
+    await setPersistence(auth, $('#keep').checked ? browserLocalPersistence : browserSessionPersistence);
+    if (mode === 'up') await createUserWithEmailAndPassword(auth, toEmail(id), pw);
+    else await signInWithEmailAndPassword(auth, toEmail(id), pw);
+    $('#lpw').value = $('#lpw2').value = '';
+  } catch (err) { lerr(AUTH_MSG[err.code] || `로그인하지 못했어요 (${err.code || err.message})`); }
+  $('#lgo').disabled = false;
+});
+$('#forgot').addEventListener('click', async () => {
+  const id = $('#lid').value.trim();
+  if (!id) return lerr('먼저 가입한 이메일을 입력해 주세요.');
+  if (!id.includes('@')) return lerr('아이디로 가입한 계정은 재설정 메일을 보낼 수 없어요. 관리자에게 계정 삭제를 요청한 뒤 같은 아이디로 다시 가입해 주세요. (목록은 엑셀로 백업해 두면 다시 불러올 수 있어요)');
+  try { await sendPasswordResetEmail(auth, id); lerr('재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.', true); }
+  catch (err) { lerr(AUTH_MSG[err.code] || `메일을 보내지 못했어요 (${err.code})`); }
+});
+$('#logout').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, user => {
+  $('#boot').hidden = true;
+  if (unsub) { unsub(); unsub = null; }
+  docRef = null; people = []; selId = null; resetForm();
+  const inApp = !!user;
+  document.body.classList.toggle('out', !inApp);
+  $('#login').hidden = inApp; $('#appTop').hidden = !inApp; $('#appBottom').hidden = !inApp; $('#user').hidden = !inApp;
+  if (!user) { setMode('in'); render(); return; }
+  $('#uname').textContent = showName(user);
+  docRef = doc(fdb, 'users', user.uid);
+  status('목록 불러오는 중…'); render();
+  const timer = setTimeout(() => status('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'), 10000);
+  let first = true;
+  unsub = onSnapshot(docRef, snap => {
+    clearTimeout(timer);
+    if (snap.metadata.hasPendingWrites) return;
+    if (snap.exists()) { people = clean(snap.data().people); status('저장됨 · 어느 기기에서 로그인해도 같은 목록'); render(); }
+    else if (first) {
+      let old = [];
+      try { old = clean(JSON.parse(localStorage.getItem('yeoncha.v1') || '[]')); } catch (e) {}
+      if (old.length) { people = old; persist(); try { localStorage.removeItem('yeoncha.v1'); } catch (e) {} toast(`이 브라우저에 있던 ${old.length}명을 계정으로 옮겼어요`); }
+      else status('아직 등록된 사람이 없어요');
+      render();
+    }
+    first = false;
+  }, err => { clearTimeout(timer); status('목록을 불러오지 못했어요 (' + (err.code || '오류') + ')'); });
+});
 
 function toast(msg, withUndo) {
   $('#tmsg').textContent = msg; $('#tbtn').hidden = !withUndo;
@@ -334,19 +457,13 @@ function buildWorkbook() {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '연차');
   return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
 }
-$('#exp').addEventListener('click', async () => {
+$('#exp').addEventListener('click', () => {
   if (!HAS_X) { toast('엑셀 모듈을 불러오지 못했어요. 새로고침해 주세요.'); return; }
-  const name = `연차계산_${fmt(TODAY)}.xlsx`;
-  if (!dl) {
-    try {
-      const url = URL.createObjectURL(new Blob([buildWorkbook()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000); toast('엑셀 파일을 내려받았어요');
-    } catch (e) { toast('저장하지 못했어요. 다른 브라우저에서 시도해 주세요.'); }
-    return;
-  }
-  try { await dl.save({ filename: name, data: new Blob([buildWorkbook()]) }); toast('엑셀 파일을 저장했어요'); }
-  catch (e) { if (e?.code !== 'declined') toast('저장하지 못했어요' + (e?.code ? ` (${e.code})` : '')); }
+  try {
+    const url = URL.createObjectURL(new Blob([buildWorkbook()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = `연차계산_${fmt(TODAY)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000); toast('엑셀 파일을 내려받았어요');
+  } catch (e) { toast('저장하지 못했어요. 다른 브라우저에서 시도해 주세요.'); }
 });
 $('#imp').addEventListener('click', () => { if (!HAS_X) { toast('엑셀 모듈을 불러오지 못했어요. 새로고침해 주세요.'); return; } $('#file').click(); });
 $('#file').addEventListener('change', async () => {
@@ -370,29 +487,6 @@ $('#file').addEventListener('change', async () => {
 });
 
 render();
-status('이 브라우저에 저장됨');
-(async () => {
-  try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
-})();
-(async () => {
-  let db = null;
-  try { db = window.claude?.use ? await window.claude.use('db') : null; } catch (e) {}
-  if (!db) { status('이 브라우저에 저장됨 · 사용하는 사람마다 각자 따로 저장돼요'); return; }
-  docRef = db.doc('data/roster');
-  const timer = setTimeout(() => status('저장소에 아직 연결하지 못했어요 · 이 브라우저 목록 표시 중'), 10000);
-  let first = true;
-  docRef.onSnapshot(s => {
-    if (!s.metadata.fromCache) clearTimeout(timer);
-    if (s.exists) {
-      const d = s.data();
-      if (!writing && Array.isArray(d.people)) { people = clean(d.people); saveLocal(); render(); }
-      status('저장됨 · 어느 기기에서 열어도 같은 목록');
-    } else if (!s.metadata.fromCache && first) {
-      first = false;
-      if (people.length) persist(); else status('저장 준비됨');
-    }
-  }, () => { clearTimeout(timer); status('동기화 안 됨 · 이 브라우저에만 저장됨'); });
-})();
 }
 </script>
 </body>
