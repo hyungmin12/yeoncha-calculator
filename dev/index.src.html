@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연차 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 업무 도구 — 숫자 하나가 답이 되는 계산기
+   IDEA: 사원증 옆에 붙는 연차 계단표 — 근속이 쌓일수록 한 칸씩 오르는 계단
+   PICTURE: 큰 연차 숫자 + 1년 미만~21년의 계단형 막대, 현재 위치 강조
+   COLOUR and TYPE: 딥그린 #00463c 바탕, 라임화이트, 코럴 강조 / Inter Tight 숫자 + IBM Plex Sans KR
+   LAYOUT: 상단 그린 밴드에 입력과 결과, 아래 흰 밴드에 직원 목록과 엑셀 연동 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1311);--ink:light-dark(#12201c,#e6eee9);
+  --mut:light-dark(#5a6b65,#9bada6);--line:light-dark(#e2e8e5,#23302b);--card:light-dark(#f4f7f5,#141c19);
+  --g:light-dark(#00463c,#00302a);--g2:light-dark(#0b5a4e,#0a4038);--lime:#e6f5c8;--coral:#ff6f59;--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Inter Tight","IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--g);color:var(--on)}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+.sub{margin:0 0 28px;color:#cfe3da;max-width:62ch}
+.hero{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.form{background:var(--g2);border-radius:14px;padding:22px;display:grid;gap:14px;align-content:start}
+label{display:grid;gap:6px;font-size:14px;color:#d8ebe2}
+input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2f7a6c;background:#003a32;color:#fff;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+input[type=date]{color-scheme:dark}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:0;cursor:pointer}
+.pri{background:var(--lime);color:#00463c}.pri:hover{background:#f2fbe2}
+.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.err{color:#ffc9bf;font-size:14px;min-height:1.4em;margin:0}
+.result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-content:start}
+.who{grid-column:1/-1;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.who b{font-size:22px}.tag{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--lime);color:#00463c;font-weight:600}
+.big{font-size:clamp(64px,9vw,104px);line-height:.9;font-weight:700;color:var(--lime);letter-spacing:-.02em}
+.big small{font-size:.32em;margin-left:6px;color:#cfe3da;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:0}
+.facts div{border-top:1px solid #2c6f62;padding-top:8px}
+.facts dt{font-size:13px;color:#b7d3c8}.facts dd{margin:0;font-size:20px;font-weight:600;white-space:nowrap}
+.stairs{grid-column:1/-1}
+.bars{display:grid;grid-template-columns:repeat(22,minmax(0,1fr));gap:3px;height:150px;align-items:end}
+.bar{position:relative;background:#1d6b5d;border-radius:4px 4px 0 0;transition:height .4s}
+.bar.past{background:#3d8c7c}.bar.on{background:var(--coral)}
+.bar.on::after{content:attr(data-v);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;font:600 14px "Inter Tight",sans-serif;color:#fff;white-space:nowrap}
+.ticks{display:grid;grid-template-columns:repeat(22,minmax(0,1fr));gap:3px;font-size:12px;color:#b7d3c8;margin-top:6px;text-align:center}
+.cap{font-size:13px;color:#b7d3c8;margin:8px 0 0}
+.next{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.next li{background:#003a32;border-radius:10px;padding:10px 12px}
+.next .d{font-size:13px;color:#b7d3c8;white-space:nowrap}.next .v{font-size:18px;font-weight:600}
+.empty{color:#cfe3da;align-self:center;font-size:18px}
+.tools{display:flex;gap:10px 14px;align-items:end;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+.tools h2{font-size:24px;margin:0}
+.tools .row{align-items:end}
+.tools label{color:var(--mut)}
+.tools input{background:var(--bg);color:var(--ink);border-color:var(--line);width:auto}
+.tools input[type=date]{color-scheme:inherit}
+.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}.sec:hover{border-color:var(--mut)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px;white-space:nowrap}
+td.r,th.r{text-align:right}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tbody tr.sel{background:light-dark(#eaf6dc,#1a2a1f)}
+.days{font:700 18px "Inter Tight",sans-serif;color:light-dark(#00463c,#bfe3a4)}
+.act button{min-height:36px;padding:4px 10px;font-size:14px;background:transparent;color:var(--mut);border:1px solid var(--line)}
+.act button:hover{color:var(--ink)}
+.none{padding:28px 10px;color:var(--mut);text-align:center}
+.note{color:var(--mut);font-size:14px;max-width:80ch}
+.status{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(140%);background:#12201c;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px);z-index:9}
+.toast.show{transform:translateX(-50%)}
+.toast button{background:var(--lime);color:#00463c;min-height:36px;padding:4px 12px}
+.toast button[hidden]{display:none}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.result{grid-template-columns:minmax(0,1fr)}.next{grid-template-columns:repeat(2,minmax(0,1fr))}.ticks span:nth-child(even){visibility:hidden}.bars,.ticks{gap:2px}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){.bar,.toast{transition:none}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<section class="band top">
+  <div class="wrap">
+    <h1>연차 계산기</h1>
+    <p class="sub">입사일만 넣으면 근속 기간과 연차 일수가 바로 나옵니다. 기준일이 바뀌면 해마다 늘어나는 연차도 자동으로 반영돼요.</p>
+    <div class="hero">
+      <form class="form" id="f" autocomplete="off">
+        <label>이름<input id="name" maxlength="40" placeholder="예: 홍길동"></label>
+        <label>입사일<input id="hire" type="date" required></label>
+        <p class="err" id="err" role="alert"></p>
+        <div class="row"><button class="pri" id="submit" type="submit">목록에 추가</button><button class="ghost" id="cancel" type="button" hidden>수정 취소</button></div>
+        <p class="cap">추가 전에도 입사일만 고르면 오른쪽에 바로 계산돼요. 아래 목록에서 사람을 누르면 그 사람의 연차가 여기에 표시됩니다.</p>
+      </form>
+      <div class="result" id="result" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap">
+    <div class="tools">
+      <div><h2>직원 목록</h2><span class="status" id="status">불러오는 중…</span></div>
+      <div class="row">
+        <label>기준일<input id="ref" type="date"></label>
+        <button class="sec" id="today" type="button">오늘로</button>
+        <button class="sec" id="imp" type="button">엑셀 불러오기</button>
+        <button class="pri" id="exp" type="button">엑셀 내보내기</button>
+        <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden>
+      </div>
+    </div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>이름</th><th>입사일</th><th class="r">근속 년</th><th class="r">근속 개월</th><th class="r">연차 개수</th><th>근속 표시</th><th>다음 발생</th><th></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <p class="note">계산 기준: 근로기준법 제60조, 입사일 기준. 1년 미만은 매월 개근 시 1일씩(최대 11일), 1년 이상은 출근율 80% 이상일 때 15일이며 3년차부터 2년마다 1일 가산(최대 25일). 상시 5인 이상 사업장 기준이며, 회사가 회계연도 기준으로 운영하면 실제 일수와 다를 수 있습니다. 내보낸 엑셀 파일은 수식으로 계산되므로 엑셀에서 행을 추가해도 자동 계산됩니다. 목록은 이 기기의 브라우저에 저장되니, 브라우저 데이터를 지우기 전이나 기기를 바꿀 때는 엑셀로 내보내 두세요.</p>
+  </div>
+</section>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" type="button" hidden>되돌리기</button></div>
+<script>
+{
+/*CORE*/
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'yeoncha.v1';
+const now = new Date(), TODAY = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+let people = [], selId = null, editId = null, ref = TODAY, docRef = null, dl = null, undo = null, tTimer = 0;
+
+function clean(list) {
+  return (Array.isArray(list) ? list : []).filter(p => p && parseDate(p.hire)).map(p => ({
+    id: String(p.id || Math.random().toString(36).slice(2, 10)).slice(0, 40), name: String(p.name ?? '').slice(0, 40), hire: fmt(parseDate(p.hire)) }));
+}
+try { people = clean(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch (e) {} };
+const status = t => { $('#status').textContent = t; };
+
+let writing = false, dirty = false;
+async function persist() {
+  saveLocal();
+  if (!docRef) return;
+  if (writing) { dirty = true; return; }
+  writing = true;
+  try { do { dirty = false; await docRef.set({ people: people.slice(), updated: Date.now() }); } while (dirty); status('저장됨 · 어느 기기에서 열어도 같은 목록'); }
+  catch (e) { status('서버 저장 실패 · 이 브라우저에만 저장됨'); }
+  writing = false;
+}
+
+function toast(msg, withUndo) {
+  $('#tmsg').textContent = msg; $('#tbtn').hidden = !withUndo;
+  $('#toast').classList.add('show'); clearTimeout(tTimer);
+  tTimer = setTimeout(() => $('#toast').classList.remove('show'), withUndo ? 6000 : 3200);
+}
+const fmtK = o => `${o.y}. ${o.m}. ${o.d}.`;
+
+function subject() {
+  const h = parseDate($('#hire').value);
+  if (h && !editId) return { name: $('#name').value.trim() || '미리보기', hire: h, preview: true };
+  const p = people.find(x => x.id === (editId || selId)) || people[0];
+  return p ? { name: p.name || '이름 없음', hire: parseDate(p.hire) } : null;
+}
+
+function renderResult() {
+  const s = subject(), el = $('#result');
+  if (!s) { el.innerHTML = '<p class="empty">왼쪽에 입사일을 넣으면 여기에 연차가 계산됩니다.</p>'; return; }
+  const c = calcLeave(s.hire, ref), up = upcoming(s.hire, ref, 4);
+  const yIdx = c.future ? -1 : c.years < 1 ? 0 : Math.min(c.years, 21);
+  const bars = Array.from({ length: 22 }, (_, i) => {
+    const v = i === 0 ? 11 : annualDays(i);
+    return `<div class="bar${i === yIdx ? ' on' : i < yIdx ? ' past' : ''}" style="height:${(v / 25 * 100).toFixed(1)}%" data-v="${i === 0 ? c.days : v}일" title="${i === 0 ? '1년 미만 최대 11일' : i + '년 이상 ' + v + '일'}"></div>`;
+  }).join('');
+  const ticks = Array.from({ length: 22 }, (_, i) => `<span>${i === 0 ? '<1' : i === 21 ? '21+' : i}</span>`).join('');
+  const tag = c.future ? `입사 D-${c.dday}` : c.years < 1 ? '1년 미만 · 월 단위 발생' : `${c.years + 1}년차`;
+  el.innerHTML = `
+    <div class="who"><b>${esc(s.name)}</b><span class="tag">${tag}</span>${s.preview ? '<span class="cap">저장 전 미리보기</span>' : ''}</div>
+    <div><div class="big num">${c.days}<small>일</small></div><p class="cap">${fmtK(ref)} 기준 연차 개수${c.years < 1 && !c.future ? ' (매월 개근 가정)' : ''}</p></div>
+    <dl class="facts">
+      <div><dt>입사일</dt><dd class="num">${fmtK(s.hire)}</dd></div>
+      <div><dt>근속 표시</dt><dd>${c.label}</dd></div>
+      <div><dt>근속 년 / 개월</dt><dd class="num">${c.years}년 / ${c.months}개월</dd></div>
+      <div><dt>총 근속 개월</dt><dd class="num">${c.total}개월</dd></div>
+    </dl>
+    <div class="stairs"><div class="bars" aria-hidden="true">${bars}</div><div class="ticks num" aria-hidden="true">${ticks}</div>
+      <p class="cap">근속 연수별 연차 일수 · 현재 위치는 코럴색 (1년 미만 최대 11일 → 1년 15일 → 3년 16일 → … → 21년 이상 25일)</p></div>
+    <ul class="next">${up.map(u => `<li><div class="d num">${fmtK(u.date)}</div><div class="v">${u.kind === 'month' ? '월차 누적 ' : '연차 '}${u.days}일</div></li>`).join('')}</ul>`;
+}
+
+function renderTable() {
+  const tb = $('#tb');
+  if (!people.length) { tb.innerHTML = '<tr><td colspan="8" class="none">아직 등록된 사람이 없어요. 위에서 추가하거나 엑셀 파일을 불러오세요.</td></tr>'; return; }
+  const rows = people.map(p => ({ p, c: calcLeave(parseDate(p.hire), ref) }))
+    .sort((a, b) => a.p.hire.localeCompare(b.p.hire));
+  tb.innerHTML = rows.map(({ p, c }) => `<tr data-id="${esc(p.id)}" class="${p.id === (editId || selId) ? 'sel' : ''}">
+    <td data-l="이름"><b>${esc(p.name || '이름 없음')}</b></td><td data-l="입사일" class="num">${esc(p.hire)}</td>
+    <td data-l="근속 년" class="r num">${c.years}</td><td data-l="근속 개월" class="r num">${c.months}</td><td data-l="연차 개수" class="r"><span class="days">${c.days}</span>일</td>
+    <td data-l="근속 표시">${c.label}</td><td data-l="다음 발생" class="num">${fmt(c.next)} · ${c.nextDays}일</td>
+    <td data-l="" class="act"><button type="button" data-a="edit">수정</button> <button type="button" data-a="del">삭제</button></td></tr>`).join('');
+}
+const render = () => { renderResult(); renderTable(); };
+
+function resetForm() {
+  editId = null; $('#f').reset(); $('#err').textContent = '';
+  $('#submit').textContent = '목록에 추가'; $('#cancel').hidden = true;
+}
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#name').value.trim(), h = parseDate($('#hire').value);
+  if (!h) { $('#err').textContent = '입사일을 선택해 주세요.'; return; }
+  if (editId) { const p = people.find(x => x.id === editId); if (p) { p.name = name; p.hire = fmt(h); selId = p.id; } toast('수정했어요'); }
+  else { const id = Math.random().toString(36).slice(2, 10); people.push({ id, name, hire: fmt(h) }); selId = id; toast(`${name || '이름 없음'} 추가됨`); }
+  resetForm(); persist(); render();
+});
+$('#cancel').addEventListener('click', () => { resetForm(); render(); });
+$('#hire').addEventListener('input', () => { $('#err').textContent = ''; renderResult(); });
+$('#name').addEventListener('input', renderResult);
+$('#tb').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const id = tr.dataset.id, a = e.target.closest('button')?.dataset.a, p = people.find(x => x.id === id);
+  if (!p) return;
+  if (a === 'del') {
+    const i = people.indexOf(p); people.splice(i, 1); undo = { p, i };
+    if (selId === id) selId = null; if (editId === id) resetForm();
+    persist(); render(); toast(`${p.name || '이름 없음'} 삭제됨`, true); return;
+  }
+  if (a === 'edit') {
+    editId = id; $('#name').value = p.name; $('#hire').value = p.hire;
+    $('#submit').textContent = '수정 저장'; $('#cancel').hidden = false; $('#name').focus();
+  } else selId = id;
+  render();
+});
+$('#tbtn').addEventListener('click', () => {
+  if (!undo) return; people.splice(Math.min(undo.i, people.length), 0, undo.p); selId = undo.p.id; undo = null;
+  persist(); render(); $('#toast').classList.remove('show');
+});
+$('#ref').value = fmt(TODAY);
+$('#ref').addEventListener('change', () => { ref = parseDate($('#ref').value) || TODAY; if (!parseDate($('#ref').value)) $('#ref').value = fmt(TODAY); render(); });
+$('#today').addEventListener('click', () => { ref = TODAY; $('#ref').value = fmt(TODAY); render(); });
+
+/* ---------- 엑셀 연동 ---------- */
+const HAS_X = typeof XLSX !== 'undefined';
+function buildWorkbook() {
+  const ws = {}, put = (a, c) => { ws[a] = c; };
+  const N = Math.max(people.length + 200, 300), list = people.slice().sort((a, b) => a.hire.localeCompare(b.hire));
+  put('A1', { t: 's', v: '기준일' });
+  put('B1', { t: 'n', f: 'TODAY()', v: toSerial(TODAY), z: 'yyyy-mm-dd' });
+  put('C1', { t: 's', v: '← 기본은 오늘. 날짜를 직접 넣으면 그 날 기준으로 계산됩니다' });
+  ['이름', '입사일', '근속 년', '근속 개월', '연차 개수', '근속 표시', '다음 발생일', '발생 후 연차', '(계산용)'].forEach((h, i) => put(String.fromCharCode(65 + i) + '3', { t: 's', v: h }));
+  for (let i = 0; i < N; i++) {
+    const r = i + 4, p = list[i], h = p && parseDate(p.hire), c = h && calcLeave(h, TODAY);
+    const B = 'B' + r, F = {
+      C: `IF(${B}="","",IF(${B}>$B$1,0,DATEDIF(${B},$B$1,"y")))`,
+      D: `IF(${B}="","",IF(${B}>$B$1,0,DATEDIF(${B},$B$1,"ym")))`,
+      E: `IF(${B}="","",IF(${B}>$B$1,0,IF(C${r}<1,MIN(DATEDIF(${B},$B$1,"m"),11),MIN(25,15+INT((C${r}-1)/2)))))`,
+      F: `IF(${B}="","",IF(${B}>$B$1,"입사 예정",IF(C${r}=0,D${r}&"개월",C${r}&"년 "&D${r}&"개월")))`,
+      I: `IF(${B}="","",IF(${B}>$B$1,1,IF(C${r}<1,DATEDIF(${B},$B$1,"m")+1,(C${r}+1)*12)))`,
+      G: `IF(${B}="","",IF(DAY(EDATE(${B},I${r}))<DAY(${B}),EDATE(${B},I${r})+1,EDATE(${B},I${r})))`,
+      H: `IF(${B}="","",IF(${B}>$B$1,1,IF(C${r}<1,IF(I${r}>=12,15,I${r}),MIN(25,15+INT(C${r}/2)))))`
+    };
+    if (p) { put('A' + r, { t: 's', v: p.name }); put(B, { t: 'n', v: toSerial(h), z: 'yyyy-mm-dd' }); }
+    const nIdx = c ? (c.future ? 1 : c.years < 1 ? c.total + 1 : (c.years + 1) * 12) : '';
+    const vals = c ? { C: c.years, D: c.months, E: c.days, F: c.label, I: nIdx, G: toSerial(c.next), H: c.nextDays } : {};
+    for (const k of Object.keys(F)) {
+      const v = vals[k], cell = { f: F[k] };
+      if (v === undefined) { cell.t = 's'; cell.v = ''; } else if (typeof v === 'number') { cell.t = 'n'; cell.v = v; } else { cell.t = 's'; cell.v = v; }
+      if (k === 'G') cell.z = 'yyyy-mm-dd';
+      put(k + r, cell);
+    }
+  }
+  ws['!ref'] = `A1:I${N + 3}`;
+  ws['!cols'] = [{ wch: 14 }, { wch: 12 }, { wch: 8 }, { wch: 9 }, { wch: 9 }, { wch: 14 }, { wch: 12 }, { wch: 11 }, { hidden: true }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '연차');
+  return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+}
+$('#exp').addEventListener('click', async () => {
+  if (!HAS_X) { toast('엑셀 모듈을 불러오지 못했어요. 새로고침해 주세요.'); return; }
+  const name = `연차계산_${fmt(TODAY)}.xlsx`;
+  if (!dl) {
+    try {
+      const url = URL.createObjectURL(new Blob([buildWorkbook()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000); toast('엑셀 파일을 내려받았어요');
+    } catch (e) { toast('저장하지 못했어요. 다른 브라우저에서 시도해 주세요.'); }
+    return;
+  }
+  try { await dl.save({ filename: name, data: new Blob([buildWorkbook()]) }); toast('엑셀 파일을 저장했어요'); }
+  catch (e) { if (e?.code !== 'declined') toast('저장하지 못했어요' + (e?.code ? ` (${e.code})` : '')); }
+});
+$('#imp').addEventListener('click', () => { if (!HAS_X) { toast('엑셀 모듈을 불러오지 못했어요. 새로고침해 주세요.'); return; } $('#file').click(); });
+$('#file').addEventListener('change', async () => {
+  const f = $('#file').files[0]; $('#file').value = ''; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+    const hi = rows.findIndex(r => r.some(v => String(v).includes('이름')) && r.some(v => String(v).includes('입사')));
+    if (hi < 0) { toast('"이름"과 "입사일" 제목이 있는 표를 찾지 못했어요'); return; }
+    const ni = rows[hi].findIndex(v => String(v).includes('이름')), di = rows[hi].findIndex(v => String(v).includes('입사'));
+    let add = 0, skip = 0;
+    for (const r of rows.slice(hi + 1)) {
+      const raw = r[di], name = String(r[ni] ?? '').trim();
+      const h = typeof raw === 'number' ? fromSerial(raw) : parseDate(raw);
+      if (!h) { if (name || raw !== '') skip++; continue; }
+      if (people.some(p => p.name === name && p.hire === fmt(h))) { skip++; continue; }
+      people.push({ id: Math.random().toString(36).slice(2, 10), name: name.slice(0, 40), hire: fmt(h) }); add++;
+    }
+    persist(); render(); toast(`${add}명 불러옴${skip ? ` · ${skip}행 건너뜀(중복·날짜 오류)` : ''}`);
+  } catch (e) { toast('파일을 읽지 못했어요. .xlsx 또는 .csv 파일인지 확인해 주세요.'); }
+});
+
+render();
+status('이 브라우저에 저장됨');
+(async () => {
+  try { dl = window.claude?.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+})();
+(async () => {
+  let db = null;
+  try { db = window.claude?.use ? await window.claude.use('db') : null; } catch (e) {}
+  if (!db) { status('이 브라우저에 저장됨 · 사용하는 사람마다 각자 따로 저장돼요'); return; }
+  docRef = db.doc('data/roster');
+  const timer = setTimeout(() => status('저장소에 아직 연결하지 못했어요 · 이 브라우저 목록 표시 중'), 10000);
+  let first = true;
+  docRef.onSnapshot(s => {
+    if (!s.metadata.fromCache) clearTimeout(timer);
+    if (s.exists) {
+      const d = s.data();
+      if (!writing && Array.isArray(d.people)) { people = clean(d.people); saveLocal(); render(); }
+      status('저장됨 · 어느 기기에서 열어도 같은 목록');
+    } else if (!s.metadata.fromCache && first) {
+      first = false;
+      if (people.length) persist(); else status('저장 준비됨');
+    }
+  }, () => { clearTimeout(timer); status('동기화 안 됨 · 이 브라우저에만 저장됨'); });
+})();
+}
+</script>
+</body>
+</html>
