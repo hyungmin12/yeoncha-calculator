@@ -57,4 +57,31 @@ function upcoming(h, t, count) {
   while (out.length < count) { out.push({ date: occurDate(h, 12 * k), days: annualDays(k), kind: 'year', year: k }); k++; }
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { parseDate, fmt, calcLeave, upcoming, monthsBetween, occurDate, toSerial, fromSerial, annualDays };
+// 현재 연차 기간: 1년 미만은 [입사일, 1년 되는 날), 이후는 [최근 입사 기념일, 다음 기념일)
+function leavePeriod(h, t) {
+  if (cmp(h, t) > 0) return null;
+  const y = Math.floor(monthsBetween(h, t) / 12);
+  return y < 1 ? { start: h, end: occurDate(h, 12) } : { start: occurDate(h, 12 * y), end: occurDate(h, 12 * (y + 1)) };
+}
+const addDays = (o, n) => { const t = new Date(Date.UTC(o.y, o.m - 1, o.d) + n * 86400000); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
+const inPeriod = (d, p) => !!p && cmp(d, p.start) >= 0 && cmp(d, p.end) < 0;
+function usedDays(uses, h, t) {
+  const p = leavePeriod(h, t);
+  return (uses || []).reduce((s, u) => { const d = parseDate(u.d); return d && inPeriod(d, p) ? s + (+u.n || 0) : s; }, 0);
+}
+// 엑셀 내보내기 열 구성과 수식 (dev/build_xlsx.py 와 동일하게 유지)
+const XL_HEAD = ['이름', '입사일', '근속 년', '근속 개월', '연차 개수', '사용 연차', '남은 연차', '근속 표시', '다음 발생일', '발생 후 연차', '(계산용)'];
+function xlFormulas(r) {
+  const B = 'B' + r;
+  return {
+    C: `IF(${B}="","",IF(${B}>$B$1,0,DATEDIF(${B},$B$1,"y")))`,
+    D: `IF(${B}="","",IF(${B}>$B$1,0,DATEDIF(${B},$B$1,"ym")))`,
+    E: `IF(${B}="","",IF(${B}>$B$1,0,IF(C${r}<1,MIN(DATEDIF(${B},$B$1,"m"),11),MIN(25,15+INT((C${r}-1)/2)))))`,
+    G: `IF(${B}="","",E${r}-N(F${r}))`,
+    H: `IF(${B}="","",IF(${B}>$B$1,"입사 예정",IF(C${r}=0,D${r}&"개월",C${r}&"년 "&D${r}&"개월")))`,
+    K: `IF(${B}="","",IF(${B}>$B$1,1,IF(C${r}<1,DATEDIF(${B},$B$1,"m")+1,(C${r}+1)*12)))`,
+    I: `IF(${B}="","",IF(DAY(EDATE(${B},K${r}))<DAY(${B}),EDATE(${B},K${r})+1,EDATE(${B},K${r})))`,
+    J: `IF(${B}="","",IF(${B}>$B$1,1,IF(C${r}<1,IF(K${r}>=12,15,K${r}),MIN(25,15+INT(C${r}/2)))))`
+  };
+}
+if (typeof module !== 'undefined') module.exports = { XL_HEAD, xlFormulas, leavePeriod, usedDays, addDays, inPeriod, parseDate, fmt, calcLeave, upcoming, monthsBetween, occurDate, toSerial, fromSerial, annualDays };
